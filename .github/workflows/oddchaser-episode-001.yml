@@ -53,9 +53,14 @@ jobs:
       - name: Typecheck, self-tests and full scene audit
         working-directory: _oddchaser/ODDCHASER_EP001_PACKAGE
         run: |
-          npm run typecheck
-          npm test
-          node tools/qa.cjs audit episode-001
+          set +e
+          for c in "npm run typecheck" "npm test" "node tools/qa.cjs audit episode-001"; do
+            $c > /tmp/step.log 2>&1; rc=$?
+            if [ $rc -ne 0 ]; then
+              echo "::error title=FAILED $c::$(tail -c 3500 /tmp/step.log | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')"
+              exit $rc
+            fi
+          done
       - name: Real Chromium 1080p60 smoke render
         working-directory: _oddchaser/ODDCHASER_EP001_PACKAGE
         run: node tools/cloud/preflight-render.mjs episode-001
